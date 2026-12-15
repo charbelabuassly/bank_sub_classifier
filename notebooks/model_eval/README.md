@@ -8,7 +8,7 @@ This README summarizes the shared evaluation process, results from each model, a
 2. One-Hot Encoding and `StandardScaler` are fit on training data only. The fitted encoder and scaler transform validation and test data.
 3. The processed files are saved in `data/processed/scaled/` and `data/processed/unscaled/`, each with `train.csv`, `validation.csv`, and `test.csv`.
 4. Logistic Regression and Linear SVM use scaled data. Decision Tree, Random Forest, and Balanced Random Forest use unscaled data.
-5. Hyperparameters are chosen using training and validation data. The test set remains untouched until final evaluation.
+5. Hyperparameters are chosen using training and validation data. The test set is reserved for the final comparison below.
 
 The positive class is `yes`. We compare Accuracy, Precision, Recall, and F1-score. F1 is useful here because it balances precision and recall for the minority class. Random Forest, Balanced Random Forest, and Decision Tree searches optimize F1 using non-stratified three-fold K-Fold cross-validation on the training partition.
 
@@ -27,7 +27,35 @@ The positive class is `yes`. We compare Accuracy, Precision, Recall, and F1-scor
 | Random Forest, oversampled | 0.838 | 0.373 | 0.566 | 0.450 |
 | Balanced Random Forest, tuned | 0.833 | 0.368 | 0.597 | 0.456 |
 
-The test set has not been evaluated.
+## Final Test-Set Evaluation
+
+After choosing settings with the training and validation partitions, each configuration was refit on training data and evaluated on the held-out test partition (9,043 customers: 1,058 `yes` and 7,985 `no`). No parameters were selected using test results.
+
+| Model and setting | Accuracy | Precision | Recall | F1-score | TN | FP | FN | TP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logistic Regression, default | 0.893 | 0.655 | 0.180 | 0.282 | 7,885 | 100 | 868 | 190 |
+| Logistic Regression, balanced | 0.768 | 0.285 | 0.648 | 0.396 | 6,263 | 1,722 | 372 | 686 |
+| Linear SVM, default | 0.893 | 0.649 | 0.187 | 0.291 | 7,878 | 107 | 860 | 198 |
+| Linear SVM, balanced | 0.770 | 0.287 | 0.650 | 0.398 | 6,275 | 1,710 | 370 | 688 |
+| Decision Tree, default | 0.830 | 0.302 | 0.347 | 0.323 | 7,136 | 849 | 691 | 367 |
+| Decision Tree, tuned | 0.816 | 0.334 | 0.574 | 0.422 | 6,775 | 1,210 | 451 | 607 |
+| Random Forest, default | 0.896 | 0.670 | 0.224 | 0.336 | 7,868 | 117 | 821 | 237 |
+| Random Forest, tuned | **0.871** | **0.454** | 0.520 | **0.485** | 7,324 | 661 | 508 | 550 |
+| Random Forest, oversampled | 0.848 | 0.395 | 0.559 | 0.463 | 7,080 | 905 | 467 | 591 |
+| Balanced Random Forest, tuned | 0.842 | 0.385 | **0.593** | 0.467 | 6,984 | 1,001 | 431 | 627 |
+
+The [test metric comparison](../../reports/figures/test_model_metrics.png) shows the four scores together, while the [confusion-matrix comparison](../../reports/figures/test_confusion_matrices.png) shows the count of each outcome for all configurations. The step-by-step [test evaluation notebook](../../reports/test_set_evaluation.ipynb) walks through loading data, fitting the fixed configurations, evaluating, and plotting. The metric table is also saved as [`test_set_model_results.csv`](../../reports/test_set_model_results.csv).
+
+### Business interpretation of confusion-matrix outcomes
+
+- **True positive (TP):** A likely subscriber is identified and included in outreach. This is a potential subscription opportunity.
+- **False positive (FP):** A non-subscriber is targeted. This consumes call-center time and may create unnecessary contact or customer annoyance.
+- **False negative (FN):** A prospective subscriber is missed. This can mean foregone subscription revenue.
+- **True negative (TN):** A non-subscriber is correctly excluded from targeted outreach, conserving campaign resources.
+
+The tuned Random Forest gives the best test F1 (0.485), correctly finding 550 subscribers and missing 508, while generating 661 false-positive calls. The Balanced Random Forest catches more subscribers (627 TP, 431 FN), but also targets 1,001 non-subscribers, reducing precision and F1. The default Random Forest's 89.6% accuracy looks high, but it misses 821 of the 1,058 subscribers. The best operational choice therefore depends on the relative cost of missed opportunities and extra calls.
+
+The test set is reserved for final reporting and must not guide further tuning. Further model selection should use training and validation data or a new holdout set.
 
 ## What the Model Comparisons Show
 
@@ -43,11 +71,11 @@ The default Random Forest overfit severely: training F1 was about 1.000 while va
 
 ## Final Working Hypothesis
 
-**Nonlinear relationships or feature interactions probably contribute to the stronger tree-model results, but they are not the only factor limiting performance.** The tuned Decision Tree and Random Forest outperform the two linear models, with Random Forest highest. That supports the nonlinearity hypothesis, but it is not proof: class weighting, model capacity, training procedure, and data characteristics also differ.
+**Nonlinear relationships or feature interactions probably contribute to the stronger tree-model results, but they are not the only factor limiting performance.** The tuned Decision Tree and Random Forest outperform the two linear models on validation, with Random Forest also producing the highest test F1 (0.485). That supports the nonlinearity hypothesis, but it is not proof: class weighting, model capacity, training procedure, and data characteristics also differ.
 
 Class imbalance is one contributor to low subscriber recall, as weighting and resampling substantially raise recall. However, those methods do not eliminate the precision-recall tradeoff or the Random Forest's generalization gap. 
 
-Data noise may also contribute. The raw dataset contains extreme numeric tails and explicit `unknown` categories. These may complicate learning, but the analysis has not established label noise. The next step is to inspect error patterns and, after model selection, evaluate the chosen model once on the untouched test set.
+Data noise may also contribute. The raw dataset contains extreme numeric tails and explicit `unknown` categories. These may complicate learning, but the analysis has not established label noise. Further work can inspect the error patterns and assess whether the model's precision-recall tradeoff fits campaign costs. The test results should remain final reporting only; further tuning requires training and validation data or a new holdout set.
 
 ## Updating This README
 
