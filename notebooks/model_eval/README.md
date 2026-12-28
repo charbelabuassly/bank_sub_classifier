@@ -10,7 +10,7 @@ This README summarizes the shared evaluation process, results from each model, a
 4. Logistic Regression and Linear SVM use scaled data. Decision Tree, Random Forest, Balanced Random Forest, and XGBoost use unscaled data.
 5. Hyperparameters are chosen using training and validation data. The test set is reserved for the final comparison below.
 
-The positive class is `yes`. We compare Accuracy, Precision, Recall, and F1-score. F1 is useful here because it balances precision and recall for the minority class. Decision Tree, Random Forest, Balanced Random Forest, and XGBoost searches optimize F1 using non-stratified three-fold K-Fold cross-validation on the training partition.
+The positive class is `yes`. We compare Accuracy, Precision, Recall, and F1-score. F1 is useful here because it balances precision and recall for the minority class. Decision Tree, Random Forest, and Balanced Random Forest searches optimize F1 using non-stratified three-fold K-Fold cross-validation on the training partition. XGBoost uses stratified three-fold cross-validation so each fold keeps approximately the same yes/no proportions as the training data.
 
 The XGBoost baseline and randomized search are documented in [xgboost_classification.ipynb](xgboost_classification.ipynb). XGBoost uses integer targets (`no = 0`, `yes = 1`) and the same saved unscaled features.
 
@@ -77,7 +77,7 @@ The default Random Forest overfit severely: training F1 was about 1.000 while va
 
 ### XGBoost
 
-The baseline XGBoost model achieved validation F1 0.388. A randomized search over 30 sampled configurations selected a model with cross-validation F1 0.4784. Its training F1 was 0.530 and validation F1 was 0.502, the strongest validation result among the models compared. On the held-out test data, tuned XGBoost reached F1 0.498, compared with 0.485 for tuned Random Forest. Its test recall was 0.560 and precision was 0.448. The tuned model therefore carried its validation improvement to the test set, while still making a substantial number of false-positive predictions.
+The baseline XGBoost model achieved validation F1 0.388. A randomized search over 30 sampled configurations with stratified three-fold cross-validation selected a model with mean CV F1 0.4797. Its training F1 was 0.530 and validation F1 was 0.502, the strongest validation result among the models compared. On the held-out test data, tuned XGBoost reached F1 0.498, compared with 0.485 for tuned Random Forest. Its test recall was 0.560 and precision was 0.448. The tuned model therefore carried its validation improvement to the test set, while still making a substantial number of false-positive predictions.
 
 ## Final Working Hypothesis
 
